@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HART — Démo interactive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #fafaf9;
+  --surface: #ffffff;
+  --tint: #f5f5f3;
+  --ink: #111111;
+  --muted: #6e6e73;
+  --faint: #98989d;
+  --line: rgba(0, 0, 0, 0.08);
+  --ok: #1b7a43;
+  --ok-bg: rgba(27, 122, 67, 0.10);
+  --warn: #b45309;
+  --warn-bg: rgba(180, 83, 9, 0.10);
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+html, body { min-height: 100%; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  display: flex;
+  flex-direction: column;
+}
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+
+/* Header */
+header {
+  max-width: 760px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 24px 24px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.brand {
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.seg {
+  display: inline-flex;
+  background: rgba(0, 0, 0, 0.045);
+  border-radius: 999px;
+  padding: 3px;
+}
+.seg button {
+  font-size: 0.77rem;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 6px 14px;
+  border-radius: 999px;
+  transition: 0.18s ease;
+}
+.seg button.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+.contact {
+  font-size: 0.8rem;
+  color: var(--muted);
+  transition: color 0.15s;
+}
+.contact:hover { color: var(--ink); }
+
+/* Main container */
+main {
+  flex: 1;
+  max-width: 700px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 36px 24px 56px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Top story intro */
+.intro {
+  text-align: center;
+  margin-bottom: 28px;
+}
+.kicker {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.intro h1 {
+  font-size: clamp(1.75rem, 3.6vw, 2.35rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+/* 3-step stepper */
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 22px;
+}
+.step-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  color: var(--faint);
+  transition: 0.18s ease;
+}
+.step-btn:hover { color: var(--muted); }
+.step-btn .num {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.step-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+.step-btn.active .num {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+.step-btn.done {
+  color: var(--ok);
+}
+.step-btn.done .num {
+  background: var(--ok-bg);
+  color: var(--ok);
+  border-color: transparent;
+}
+
+/* Main white card */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.045);
+  padding: 34px 36px;
+  animation: fadeUp 0.24s ease;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.scene-label {
+  font-size: 0.73rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 8px;
+}
+.scene-title {
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  margin-bottom: 20px;
+}
+
+/* Email mockup (Step 1) */
+.mail {
+  background: var(--tint);
+  border-radius: 16px;
+  padding: 20px 22px;
+  margin-bottom: 20px;
+}
+.mail-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.8rem;
+}
+.mail-meta strong { font-weight: 500; }
+.mail-meta span { color: var(--muted); font-size: 0.75rem; }
+.mail-text {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: #2c2c2e;
+  margin-bottom: 16px;
+}
+.pdf-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.pdf-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.pdf-head strong {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--ink);
+  font-weight: 500;
+}
+.pdf-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 0.83rem;
+  border-top: 1px dashed rgba(0, 0, 0, 0.06);
+}
+.pdf-row .qty {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Plain-language caption */
+.pain-note {
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--muted);
+  margin-bottom: 24px;
+}
+.pain-note strong { color: var(--ink); font-weight: 500; }
+
+/* Scanning state */
+.scanning {
+  padding: 56px 12px;
+  text-align: center;
+}
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 2px solid rgba(0, 0, 0, 0.1);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  margin: 0 auto 16px;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.scanning p { font-size: 0.9rem; color: var(--muted); }
+
+/* Check rows (Step 2) */
+.checks {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 22px;
+}
+.check-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.check-row:last-child { border-bottom: none; }
+.badge-ic {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  font-weight: 600;
+  margin-top: 1px;
+}
+.badge-ic.ok { background: var(--ok-bg); color: var(--ok); }
+.badge-ic.warn { background: var(--warn-bg); color: var(--warn); }
+.check-row strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin-bottom: 3px;
+}
+.check-row p {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.check-row.is-warn p { color: var(--warn); }
+.check-val {
+  font-size: 0.85rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.check-val.ok { color: var(--ok); }
+.check-val.warn { color: var(--warn); }
+
+/* Decision box */
+.decision {
+  background: var(--tint);
+  border-radius: 16px;
+  padding: 20px 22px;
+}
+.decision-title {
+  font-size: 0.86rem;
+  font-weight: 500;
+  margin-bottom: 14px;
+}
+.btn-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 12px 20px;
+  border-radius: 999px;
+  transition: 0.16s ease;
+}
+.btn-dark {
+  background: var(--ink);
+  color: #fff;
+}
+.btn-dark:hover { opacity: 0.86; }
+.btn-soft {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.btn-soft:hover { border-color: rgba(0, 0, 0, 0.28); }
+.btn-ghost {
+  color: var(--muted);
+  padding: 10px 6px;
+  font-size: 0.82rem;
+}
+.btn-ghost:hover { color: var(--ink); }
+
+/* Step 3 Result */
+.result-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: 0.82rem;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: 999px;
+  margin-bottom: 18px;
+}
+.summary-box {
+  background: var(--tint);
+  border-radius: 16px;
+  padding: 18px 22px;
+  margin-bottom: 20px;
+}
+.summary-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 0.86rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+.summary-line:last-child { border-bottom: none; }
+.summary-line span { color: var(--muted); }
+.summary-line strong { font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.erp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.erp-label { font-size: 0.8rem; color: var(--muted); }
+.erp-pills { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.erp-pills button {
+  font-size: 0.77rem;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  transition: 0.15s;
+}
+.erp-pills button.active {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+
+.draft-mail {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: #2c2c2e;
+  margin-top: 12px;
+}
+.draft-mail strong { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+
+.result-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.impact {
+  text-align: center;
+  margin-top: 24px;
+  font-size: 0.86rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.impact strong { color: var(--ink); font-weight: 500; }
+.cta-link {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--ink);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.22);
+  padding-bottom: 2px;
+  transition: opacity 0.15s;
+}
+.cta-link:hover { opacity: 0.65; }
+
+.toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  background: rgba(17, 17, 17, 0.92);
+  color: #fff;
+  font-size: 0.78rem;
+  padding: 9px 16px;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transition: 0.2s;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 640px) {
+  .card { padding: 24px 20px; border-radius: 20px; }
+  .stepper { gap: 4px; }
+  .step-btn { font-size: 0.72rem; padding: 8px 6px; }
+  .contact { display: none; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <a class="brand" href="https://www.hartsolutionsystem.com/" target="_blank" rel="noopener">HART</a>
+  <div class="seg" role="tablist">
+    <button id="m-adv" class="active" onclick="setMode('adv')">Commandes (ADV)</button>
+    <button id="m-compta" onclick="setMode('compta')">Pièces 471 (Cabinets)</button>
+  </div>
+  <a class="contact" href="mailto:samuel.radat@hartsolutionsystem.com?subject=D%C3%A9mo%20HART">Contact</a>
+</header>
+
+<main>
+  <div class="intro">
+    <span class="kicker" id="kicker"></span>
+    <h1 id="headline"></h1>
+  </div>
+
+  <nav class="stepper" aria-label="Étapes du scénario">
+    <button class="step-btn" id="s1" onclick="goStep(1)"><span class="num">1</span><span id="s1-t">Le mail reçu</span></button>
+    <button class="step-btn" id="s2" onclick="goStep(2)"><span class="num">2</span><span id="s2-t">L'alerte HART</span></button>
+    <button class="step-btn" id="s3" onclick="goStep(3)"><span class="num">3</span><span id="s3-t">Prêt à importer</span></button>
+  </nav>
+
+  <section class="card" id="stage" aria-live="polite"></section>
+
+  <div class="impact">
+    <p id="impact-line"></p>
+    <a class="cta-link" id="cta" href="mailto:samuel.radat@hartsolutionsystem.com?subject=Test%20d%C3%A9mo%20HART">
+      Tester sur un de vos documents →
+    </a>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const S = {
+  mode: "adv",
+  step: 1,
+  scanning: false,
+  choice: null, // adv: "erp" | "pdf", compta: "mail" | "keep"
+  erp: "sage",
+  tool: "quadratus"
+};
+
+const ERPS = [
+  { id: "sage", name: "Sage 100", ext: "txt", sep: ";" },
+  { id: "divalto", name: "Divalto", ext: "csv", sep: "|" },
+  { id: "odoo", name: "Odoo", ext: "csv", sep: "," },
+  { id: "ebp", name: "EBP", ext: "csv", sep: ";" }
+];
+
+const TOOLS = [
+  { id: "quadratus", name: "Quadratus" },
+  { id: "acd", name: "ACD" },
+  { id: "cegid", name: "Cegid" }
+];
+
+const eur = n => n.toFixed(2).replace(".", ",") + " €";
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.classList.remove("show"), 2000);
+}
+
+function setMode(m) {
+  S.mode = m;
+  S.step = 1;
+  S.scanning = false;
+  S.choice = null;
+  document.getElementById("m-adv").classList.toggle("active", m === "adv");
+  document.getElementById("m-compta").classList.toggle("active", m === "compta");
+  if (history.replaceState) history.replaceState(null, "", "#" + m);
+  render();
+}
+
+function goStep(n) {
+  if (n === 3 && !S.choice) {
+    S.choice = S.mode === "adv" ? "erp" : "mail";
+  }
+  S.scanning = false;
+  S.step = n;
+  render();
+}
+
+function runAnalysis() {
+  S.scanning = true;
+  render();
+  setTimeout(() => {
+    S.scanning = false;
+    S.step = 2;
+    render();
+  }, 650);
+}
+
+function choose(val) {
+  S.choice = val;
+  S.step = 3;
+  render();
+}
+
+function setTarget(id) {
+  if (S.mode === "adv") S.erp = id;
+  else S.tool = id;
+  render();
+}
+
+function downloadImport() {
+  if (S.mode === "adv") {
+    const erp = ERPS.find(e => e.id === S.erp);
+    const p3 = S.choice === "pdf" ? 142.00 : 158.50;
+    const rows = [
+      ["CMD", "CLIENT", "ARTICLE", "QTE", "PU_HT", "STATUT"].join(erp.sep),
+      ["BC-4812", "CLI-0418", "BND-EP400", 15, "68.00", "PRET"].join(erp.sep),
+      ["BC-4812", "CLI-0418", "RLX-AC-89", 12, "34.50", "PRET"].join(erp.sep),
+      ["BC-4812", "CLI-0418", "RAC-PU-1200", 2, p3.toFixed(2), "PRET"].join(erp.sep)
+    ].join("\n");
+    saveFile(`${erp.id}_BC-4812.${erp.ext}`, rows);
+    toast(`Fichier prêt pour ${erp.name} téléchargé`);
+  } else {
+    const tool = TOOLS.find(t => t.id === S.tool);
+    const body = S.choice === "mail"
+      ? `Statut: A_CORRIGER (SIREN acheteur manquant)\nDossier: Atelier Bois & Agencement (DOS-287)\nBrouillon pret pour envoi au fournisseur Pro Outillage Diffusion.`
+      : `Outil: ${tool.name}\nDossier: DOS-287\nChemin: /PRET_IMPORT/2026-11-24_ProOutillage_960EUR.pdf\nRelance 471: STOPPEE`;
+    saveFile(`${tool.id}_DOS-287.txt`, body);
+    toast(`Synthèse ${tool.name} téléchargée`);
+  }
+}
+
+function saveFile(name, text) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+  a.download = name;
+  a.click();
+}
+
+function updateStepper() {
+  const adv = S.mode === "adv";
+  document.getElementById("s1-t").textContent = adv ? "Le mail reçu" : "La pièce reçue";
+  document.getElementById("s2-t").textContent = "L'alerte HART";
+  document.getElementById("s3-t").textContent = adv ? "Prêt pour l'ERP" : "Dossier à jour";
+
+  [1, 2, 3].forEach(i => {
+    const el = document.getElementById("s" + i);
+    el.className = "step-btn" + (S.step === i ? " active" : (S.step > i ? " done" : ""));
+    el.querySelector(".num").textContent = S.step > i ? "✓" : String(i);
+  });
+}
+
+function render() {
+  const adv = S.mode === "adv";
+  document.getElementById("kicker").textContent = adv
+    ? "Scénario réel · Lundi 8h42 · Service ADV"
+    : "Scénario réel · Clôture mensuelle · Compte 471";
+  document.getElementById("headline").textContent = adv
+    ? "Une commande arrive par mail. Prête pour l'ERP en 1 clic."
+    : "Une facture client arrive. Contrôlée avant import en 1 clic.";
+  document.getElementById("impact-line").innerHTML = adv
+    ? "Sur 40 commandes/jour, c'est <strong>~2h30 de ressaisie supprimées chaque matin</strong>, sans changer d'ERP."
+    : "Votre collaborateur ne touche plus aux pièces conformes — <strong>uniquement aux anomalies</strong>.";
+
+  updateStepper();
+
+  const stage = document.getElementById("stage");
+  if (S.scanning) {
+    stage.innerHTML = `
+      <div class="scanning">
+        <div class="spinner"></div>
+        <p>${adv ? "Lecture du PDF et comparaison avec votre tarif ERP…" : "Lecture de la facture et contrôle des mentions obligatoires…"}</p>
+      </div>`;
+    return;
+  }
+
+  stage.innerHTML = adv ? renderAdvStep() : renderComptaStep();
+}
+
+function renderAdvStep() {
+  if (S.step === 1) {
+    return `
+      <div class="scene-label">Étape 1 · Le point de départ</div>
+      <h2 class="scene-title">Un client vous envoie un bon de commande PDF</h2>
+      <div class="mail">
+        <div class="mail-meta">
+          <strong>Atelier Mécanique du Nord</strong>
+          <span>Reçu à 08:42 · achats@atelier-nord.fr</span>
+        </div>
+        <p class="mail-text">Bonjour, merci de nous livrer jeudi matin les 3 articles ci-joints (BC-4812).</p>
+        <div class="pdf-box">
+          <div class="pdf-head"><strong>BC-4812.pdf</strong><span>Pièce jointe</span></div>
+          <div class="pdf-row"><span>Bande convoyeur EP400</span><span class="qty">15 × 68,00 €</span></div>
+          <div class="pdf-row"><span>Rouleau acier Ø89</span><span class="qty">12 × 34,50 €</span></div>
+          <div class="pdf-row"><span>Racleur polyuréthane</span><span class="qty">2 × 142,00 €</span></div>
+        </div>
+      </div>
+      <p class="pain-note">
+        <strong>Sans HART :</strong> votre équipe ADV ouvre le PDF, vérifie chaque prix dans le catalogue, puis ressaisit les 3 lignes à la main (~5 min).
+      </p>
+      <div class="btn-row">
+        <button class="btn btn-dark" onclick="runAnalysis()">Analyser avec HART →</button>
+      </div>`;
+  }
+
+  if (S.step === 2) {
+    return `
+      <div class="scene-label">Étape 2 · Contrôle automatique (1,4 seconde)</div>
+      <h2 class="scene-title">2 lignes conformes. 1 erreur de prix bloquée.</h2>
+      <div class="checks">
+        <div class="check-row">
+          <div class="badge-ic ok">✓</div>
+          <div><strong>15 × Bande convoyeur EP400</strong><p>Référence reconnue · Tarif ERP conforme</p></div>
+          <div class="check-val ok">1 020,00 €</div>
+        </div>
+        <div class="check-row">
+          <div class="badge-ic ok">✓</div>
+          <div><strong>12 × Rouleau acier Ø89</strong><p>Référence reconnue · Tarif ERP conforme</p></div>
+          <div class="check-val ok">414,00 €</div>
+        </div>
+        <div class="check-row is-warn">
+          <div class="badge-ic warn">!</div>
+          <div>
+            <strong>2 × Racleur polyuréthane — Écart détecté</strong>
+            <p>Le client a repris son ancien prix (142,00 €) au lieu de votre tarif 2026 (158,50 €). Risque de perte : 33,00 € HT.</p>
+          </div>
+          <div class="check-val warn">Bloqué</div>
+        </div>
+      </div>
+      <div class="decision">
+        <div class="decision-title">Votre équipe tranche cette ligne en 1 clic :</div>
+        <div class="btn-row">
+          <button class="btn btn-dark" onclick="choose('erp')">Appliquer notre tarif (158,50 €)</button>
+          <button class="btn btn-soft" onclick="choose('pdf')">Accepter le prix client (142,00 €)</button>
+        </div>
+      </div>`;
+  }
+
+  const erp = ERPS.find(e => e.id === S.erp);
+  const keptErp = S.choice !== "pdf";
+  const total = keptErp ? 1751.00 : 1718.00;
+  return `
+    <div class="scene-label">Étape 3 · Résultat</div>
+    <span class="result-pill">✓ Prêt à importer · 0 ressaisie</span>
+    <h2 class="scene-title">Commande BC-4812 prête pour ${erp.name}</h2>
+    <div class="summary-box">
+      <div class="summary-line"><span>Client reconnu</span><strong>Atelier Mécanique du Nord (CLI-0418)</strong></div>
+      <div class="summary-line"><span>Décision appliquée</span><strong>${keptErp ? "Tarif ERP 2026 retenu (+33 € de marge préservée)" : "Prix client accepté à titre commercial"}</strong></div>
+      <div class="summary-line"><span>3 lignes validées · Total HT</span><strong>${eur(total)}</strong></div>
+      <div class="summary-line"><span>Temps total</span><strong>2 secondes (vs 5 min à la main)</strong></div>
+    </div>
+    <div class="erp-bar">
+      <span class="erp-label">Format d'export :</span>
+      <div class="erp-pills">
+        ${ERPS.map(e => `<button class="${e.id === S.erp ? "active" : ""}" onclick="setTarget('${e.id}')">${e.name}</button>`).join("")}
+      </div>
+    </div>
+    <div class="result-foot">
+      <button class="btn btn-dark" onclick="downloadImport()">Télécharger l'import ${erp.name}</button>
+      <button class="btn btn-ghost" onclick="goStep(1)">↺ Rejouer le scénario</button>
+    </div>`;
+}
+
+function renderComptaStep() {
+  if (S.step === 1) {
+    return `
+      <div class="scene-label">Étape 1 · Le point de départ</div>
+      <h2 class="scene-title">Un client répond enfin à une relance 471</h2>
+      <div class="mail">
+        <div class="mail-meta">
+          <strong>Atelier Bois & Agencement</strong>
+          <span>Réponse mail · Dossier DOS-287</span>
+        </div>
+        <p class="mail-text">Bonjour, voici la facture pour le paiement CB de 960 € du 24 novembre.</p>
+        <div class="pdf-box">
+          <div class="pdf-head"><strong>Facture_Outillage.pdf</strong><span>Pièce jointe</span></div>
+          <div class="pdf-row"><span>Fournisseur</span><span class="qty">Pro Outillage Diffusion</span></div>
+          <div class="pdf-row"><span>Montant TTC (TVA 20 %)</span><span class="qty">960,00 €</span></div>
+          <div class="pdf-row"><span>SIREN du client (acheteur)</span><span class="qty">Non indiqué sur le PDF</span></div>
+        </div>
+      </div>
+      <p class="pain-note">
+        <strong>Sans HART :</strong> le collaborateur télécharge le PDF, vérifie la ligne bancaire 471, contrôle les mentions e-facture et renomme le fichier à la main (~10 min).
+      </p>
+      <div class="btn-row">
+        <button class="btn btn-dark" onclick="runAnalysis()">Contrôler avec HART →</button>
+      </div>`;
+  }
+
+  if (S.step === 2) {
+    return `
+      <div class="scene-label">Étape 2 · Contrôle automatique (1,8 seconde)</div>
+      <h2 class="scene-title">Montant OK. Mention obligatoire manquante.</h2>
+      <div class="checks">
+        <div class="check-row">
+          <div class="badge-ic ok">✓</div>
+          <div><strong>Rapprochement compte 471</strong><p>Correspond exactement à la CB du 24/11 (960,00 €).</p></div>
+          <div class="check-val ok">OK</div>
+        </div>
+        <div class="check-row">
+          <div class="badge-ic ok">✓</div>
+          <div><strong>Calcul HT / TVA</strong><p>800,00 € HT + 160,00 € TVA = 960,00 € TTC.</p></div>
+          <div class="check-val ok">OK</div>
+        </div>
+        <div class="check-row is-warn">
+          <div class="badge-ic warn">!</div>
+          <div>
+            <strong>Mention facture électronique absente</strong>
+            <p>Le SIREN de l'acheteur manque sur la facture. Si elle part telle quelle, elle sera rejetée.</p>
+          </div>
+          <div class="check-val warn">Isolée</div>
+        </div>
+      </div>
+      <div class="decision">
+        <div class="decision-title">Action collaborateur en 1 clic :</div>
+        <div class="btn-row">
+          <button class="btn btn-dark" onclick="choose('mail')">Préparer le mail de rectification</button>
+          <button class="btn btn-soft" onclick="choose('keep')">Classer malgré tout</button>
+        </div>
+      </div>`;
+  }
+
+  const tool = TOOLS.find(t => t.id === S.tool);
+  const askFix = S.choice !== "keep";
+  return `
+    <div class="scene-label">Étape 3 · Résultat</div>
+    <span class="result-pill">✓ ${askFix ? "Pièce isolée · Brouillon prêt" : `Classé prêt pour ${tool.name}`}</span>
+    <h2 class="scene-title">${askFix ? "Le brouillon Outlook est prêt à envoyer" : `Facture renommée et prête pour ${tool.name}`}</h2>
+    <div class="summary-box">
+      <div class="summary-line"><span>Dossier</span><strong>Atelier Bois & Agencement (DOS-287)</strong></div>
+      <div class="summary-line"><span>Statut pièce</span><strong>${askFix ? "Isolée dans /A_CORRIGER (aucune écriture forcée)" : `Classée dans /PRET_IMPORT (${tool.name})`}</strong></div>
+      <div class="summary-line"><span>Relance client 471</span><strong>${askFix ? "En pause jusqu'à réception du rectificatif" : "Stoppée automatiquement"}</strong></div>
+      ${askFix ? `<div class="draft-mail"><strong>Brouillon préparé (jamais envoyé sans votre clic) :</strong>« Bonjour, nous avons bien reçu votre facture de 960 € TTC. Pouvez-vous nous renvoyer la version avec le n° SIREN du client afin que nous puissions la comptabiliser ? Merci. »</div>` : ""}
+    </div>
+    <div class="erp-bar">
+      <span class="erp-label">Outil cabinet :</span>
+      <div class="erp-pills">
+        ${TOOLS.map(t => `<button class="${t.id === S.tool ? "active" : ""}" onclick="setTarget('${t.id}')">${t.name}</button>`).join("")}
+      </div>
+    </div>
+    <div class="result-foot">
+      <button class="btn btn-dark" onclick="downloadImport()">Télécharger la synthèse</button>
+      <button class="btn btn-ghost" onclick="goStep(1)">↺ Rejouer le scénario</button>
+    </div>`;
+}
+
+(function init() {
+  const p = new URLSearchParams(location.search);
+  const h = location.hash.slice(1).toLowerCase();
+  if ((p.get("mode") || h) === "compta") S.mode = "compta";
+  const e = (p.get("erp") || "").toLowerCase();
+  if (ERPS.some(x => x.id === e)) S.erp = e;
+  if (TOOLS.some(x => x.id === e)) S.tool = e;
+  document.getElementById("m-adv").classList.toggle("active", S.mode === "adv");
+  document.getElementById("m-compta").classList.toggle("active", S.mode === "compta");
+  render();
+})();
+</script>
+</body>
+</html>
